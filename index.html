@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>IRON CAGE — Fight Night</title>
+  <style>
+    :root { --red:#ff2f27; --gold:#ffc928; --cyan:#76d8ff; --ink:#07090a; }
+    *{box-sizing:border-box} html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#050607;color:white;font-family:Arial,Helvetica,sans-serif;touch-action:none}
+    canvas{display:block;width:100%;height:100%}
+    #hud{position:fixed;inset:0;pointer-events:none;z-index:5}
+    .top{position:absolute;top:max(18px,env(safe-area-inset-top));left:2.5%;right:2.5%;display:grid;grid-template-columns:1fr 110px 1fr;align-items:start}
+    .fighter{filter:drop-shadow(0 2px 2px #000)}
+    .fighter.right{text-align:right}.name{height:26px;font-size:14px;font-weight:900;letter-spacing:1.4px;text-transform:uppercase}.name b{color:var(--gold)}
+    .bars{display:flex;gap:4px}.right .bars{justify-content:flex-end}.health{height:13px;width:min(34vw,430px);background:#1a1d1e;border:2px solid #0b0b0b;transform:skewX(-12deg);overflow:hidden}.health>i{display:block;height:100%;background:linear-gradient(90deg,#9a100d,#ff392d);width:100%;transition:width .18s}.right .health>i{margin-left:auto;background:linear-gradient(90deg,#ff392d,#9a100d)}
+    .stamina{height:5px;margin-top:4px;width:min(26vw,320px);background:#111;border-left:2px solid #333;border-right:2px solid #333}.right .stamina{margin-left:auto}.stamina>i{display:block;height:100%;width:100%;background:var(--gold);transition:width .1s}.right .stamina>i{margin-left:auto}
+    .clock{text-align:center;background:linear-gradient(180deg,#1c1f20,#090a0a);border:1px solid #3a3d3d;height:64px;clip-path:polygon(8% 0,92% 0,100% 20%,100% 80%,92% 100%,8% 100%,0 80%,0 20%);padding-top:7px}.clock strong{display:block;font-size:29px;line-height:30px}.clock span{font-size:10px;color:#aaa;font-weight:bold;letter-spacing:2px}
+    #roundLabel{position:absolute;left:50%;top:86px;transform:translateX(-50%);font-weight:900;font-size:18px;letter-spacing:5px;text-shadow:0 2px 8px #000}
+    #combo{position:absolute;left:3%;bottom:18%;font-size:32px;font-weight:900;font-style:italic;color:var(--gold);opacity:0;text-shadow:0 3px 10px #000;transform:rotate(-4deg)}
+    #announcement{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;opacity:0;transition:opacity .12s;text-shadow:0 5px 25px #000}.announcement{font-size:clamp(42px,8vw,92px);font-weight:1000;font-style:italic;letter-spacing:-3px}.sub{font-size:12px;letter-spacing:8px;margin-top:12px;color:#ddd}
+    #menu{position:fixed;inset:0;z-index:20;background:radial-gradient(circle at 65% 45%,rgba(255,55,25,.13),transparent 23%),linear-gradient(125deg,rgba(5,6,7,.94) 35%,rgba(5,6,7,.25)),url('') center/cover;display:flex;align-items:center;padding:7vw}.logo{font-size:clamp(48px,9vw,112px);line-height:.78;font-weight:1000;font-style:italic;letter-spacing:-7px;text-shadow:5px 5px 0 #b90e08}.logo small{display:block;font-size:.22em;letter-spacing:18px;margin:18px 0 0 8px;color:var(--gold)}
+    .menuPanel{margin-top:38px}.menuPanel h2{font-size:12px;letter-spacing:5px;color:#bbb;margin:0 0 12px}.menuPanel button,.overlay button{pointer-events:auto;border:0;background:var(--red);color:white;font-weight:1000;font-size:15px;letter-spacing:2px;padding:15px 24px;transform:skewX(-8deg);cursor:pointer;box-shadow:7px 7px 0 #111}.menuPanel button:active,.overlay button:active{transform:skewX(-8deg) translate(3px,3px);box-shadow:4px 4px 0 #111}
+    #touch{position:fixed;inset:0;z-index:10;pointer-events:none;display:none}.stick{position:absolute;left:3%;bottom:max(25px,env(safe-area-inset-bottom));width:118px;height:118px;border:2px solid rgba(255,255,255,.18);border-radius:50%;pointer-events:auto}.stick i{position:absolute;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.12);left:36px;top:36px}.actions{position:absolute;right:3%;bottom:max(22px,env(safe-area-inset-bottom));width:210px;height:150px;pointer-events:auto}.action{position:absolute;width:66px;height:66px;border-radius:50%;border:2px solid rgba(255,255,255,.28);background:rgba(10,12,13,.55);color:white;font-weight:900;font-size:11px}.action:active{background:rgba(255,47,39,.8)}#jab{right:72px;bottom:72px}#kick{right:0;bottom:38px}#block{right:76px;bottom:0}#heavy{right:148px;bottom:42px}
+    #result{position:fixed;z-index:30;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.72)}.overlay{text-align:center}.overlay h1{font-size:clamp(48px,10vw,110px);font-style:italic;margin:0}.overlay p{letter-spacing:5px;color:#aaa}
+    @media(pointer:coarse),(max-width:760px){#touch{display:block}.top{left:2%;right:2%;grid-template-columns:1fr 68px 1fr}.clock{height:52px}.clock strong{font-size:22px}.clock span{font-size:8px}.name{font-size:10px;height:20px}.health{width:34vw;height:11px}.round{display:none}}@media(max-width:520px){.top{top:8px}.logo{font-size:52px}.actions{transform:scale(.78);transform-origin:bottom right}.stick{transform:scale(.82);transform-origin:bottom left}.name{letter-spacing:.5px}.top{grid-template-columns:1fr 58px 1fr}}
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="hud">
+    <div class="top">
+      <div class="fighter"><div class="name"><b>YOU</b> · RYKER</div><div class="bars"><div class="health"><i id="pHealth"></i></div></div><div class="stamina"><i id="pStamina"></i></div></div>
+      <div class="clock"><strong id="time">60</strong><span id="roundTop">ROUND 1</span></div>
+      <div class="fighter right"><div class="name">VEX · <b>CPU</b></div><div class="bars"><div class="health"><i id="eHealth"></i></div></div><div class="stamina"><i id="eStamina"></i></div></div>
+    </div>
+    <div id="roundLabel">ROUND 1</div><div id="combo"></div><div id="announcement"><div class="announcement" id="announceMain">ROUND 1</div><div class="sub" id="announceSub">FIGHT</div></div>
+  </div>
+  <div id="menu"><div><div class="logo">IRON<small>CAGE</small></div><div class="menuPanel"><h2>THE CHAMPIONSHIP</h2><button id="startBtn">ENTER THE CAGE</button></div></div></div>
+  <div id="touch"><div class="stick" id="stick"><i id="knob"></i></div><div class="actions"><button class="action" id="jab">JAB</button><button class="action" id="heavy">HEAVY</button><button class="action" id="kick">KICK</button><button class="action" id="block">BLOCK</button></div></div>
+  <div id="result"><div class="overlay"><h1 id="winner">VICTORY</h1><p id="resultSub">RYKER WINS BY KO</p><button id="rematch">FIGHT AGAIN</button></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(()=>{
+'use strict';
+const canvas=document.getElementById('game'), scene=new THREE.Scene(); scene.background=new THREE.Color(0x080a0b);scene.fog=new THREE.Fog(0x080a0b,12,28);
+const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,100);camera.position.set(0,4.2,10.8);camera.lookAt(0,1.7,0);
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+scene.add(new THREE.HemisphereLight(0xaedfff,0x17100d,.7));const key=new THREE.DirectionalLight(0xffffff,1.35);key.position.set(-5,10,7);key.castShadow=true;key.shadow.mapSize.set(1024,1024);scene.add(key);const red=new THREE.PointLight(0xff2f27,2.5,14);red.position.set(-5,4,-3);scene.add(red);const blue=new THREE.PointLight(0x39a8ff,1.8,12);blue.position.set(5,4,-3);scene.add(blue);
+// arena
+const floor=new THREE.Mesh(new THREE.CircleGeometry(6.8,64),new THREE.MeshStandardMaterial({color:0x1d2020,roughness:.95}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+const oct=new THREE.Mesh(new THREE.CylinderGeometry(6.55,6.55,.12,8),new THREE.MeshStandardMaterial({color:0x252525,roughness:.8}));oct.position.y=.02;scene.add(oct);
+for(let i=0;i<8;i++){const a=i*Math.PI/4, x=Math.sin(a)*6.55,z=Math.cos(a)*6.55;const pole=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,3.5,10),new THREE.MeshStandardMaterial({color:0x111313,metalness:.5,roughness:.35}));pole.position.set(x,1.75,z);pole.castShadow=true;scene.add(pole);for(let j=0;j<3;j++){const edge=new THREE.Mesh(new THREE.TorusGeometry(.035,.018,6,16),new THREE.MeshBasicMaterial({color:j===1?0x777777:0x303030}));edge.position.set(x,1.0+j*.95,z);edge.rotation.y=a;scene.add(edge)}}
+// simple fence halo
+const fenceMat=new THREE.MeshBasicMaterial({color:0x303838,wireframe:true,transparent:true,opacity:.55});const fence=new THREE.Mesh(new THREE.CylinderGeometry(6.4,6.4,3.2,8,1,true),fenceMat);fence.position.y=1.6;scene.add(fence);
+// silhouettes and crowd
+for(let i=0;i<70;i++){const a=i/70*Math.PI*2,r=7.2+(i%4)*.65;const m=new THREE.Mesh(new THREE.SphereGeometry(.12+(i%3)*.03,6,5),new THREE.MeshBasicMaterial({color:i%9===0?0x9b9b9b:0x17191a}));m.position.set(Math.sin(a)*r,1.1+(i%5)*.11,Math.cos(a)*r);scene.add(m)}
+function makeFighter(redSide){const g=new THREE.Group();const skin=new THREE.MeshStandardMaterial({color:redSide?0x9a5e43:0x8f9aaa,roughness:.75});const shorts=new THREE.MeshStandardMaterial({color:redSide?0xe72d24:0x2d75a8,roughness:.55});const tape=new THREE.MeshStandardMaterial({color:0x171717,roughness:.7});
+function limb(radius,length,mat,x,y,z){const p=new THREE.Group();const m=new THREE.Mesh(new THREE.CapsuleGeometry(radius,length,6,10),mat);m.castShadow=true;m.position.y=-length/2;p.add(m);p.position.set(x,y,z);return p}
+const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.55,.85,8,12),skin);torso.position.y=2.15;torso.scale.set(1,1,.72);torso.castShadow=true;g.add(torso);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.34,16,12),skin);head.position.y=3.05;head.scale.y=1.1;head.castShadow=true;g.add(head);const hair=new THREE.Mesh(new THREE.SphereGeometry(.35,12,8,0,Math.PI*2,0,Math.PI*.48),new THREE.MeshStandardMaterial({color:redSide?0x15110f:0x17191b}));hair.position.y=3.12;g.add(hair);
+const shortsMesh=new THREE.Mesh(new THREE.BoxGeometry(.95,.55,.65),shorts);shortsMesh.position.y=1.28;shortsMesh.castShadow=true;g.add(shortsMesh);
+const leftArm=limb(.16,1.05,skin,-.68,2.55,.05),rightArm=limb(.16,1.05,skin,.68,2.55,.05);leftArm.rotation.z=.25;rightArm.rotation.z=-.25;g.add(leftArm,rightArm);
+const leftFore=limb(.14,.75,skin,-.82,1.78,0),rightFore=limb(.14,.75,skin,.82,1.78,0);g.add(leftFore,rightFore);
+const leftLeg=limb(.22,1.15,skin,-.32,1.2,.03),rightLeg=limb(.22,1.15,skin,.32,1.2,.03);g.add(leftLeg,rightLeg);
+const lgl=new THREE.Mesh(new THREE.BoxGeometry(.28,.12,.48),tape);lgl.position.set(-.32,.22,.12);g.add(lgl);const rgl=lgl.clone();rgl.position.x=.32;g.add(rgl);
+return {group:g,leftArm,rightArm,leftFore,rightFore,leftLeg,rightLeg,health:100,stamina:100,attack:0,block:false,combo:0,lastHit:0};}
+const player=makeFighter(true),enemy=makeFighter(false);player.group.position.set(-1.25,0,0);enemy.group.position.set(1.25,0,0);enemy.group.rotation.y=Math.PI;scene.add(player.group,enemy.group);
+let active=false,paused=false,round=1,time=60,last=performance.now(),enemyDir=-1,move={x:0,y:0},roundTimer=0,ko=false;
+const pHealth=document.getElementById('pHealth'),eHealth=document.getElementById('eHealth'),pStamina=document.getElementById('pStamina'),eStamina=document.getElementById('eStamina'),timeEl=document.getElementById('time'),roundTop=document.getElementById('roundTop'),roundLabel=document.getElementById('roundLabel'),announcement=document.getElementById('announcement'),announceMain=document.getElementById('announceMain'),announceSub=document.getElementById('announceSub'),combo=document.getElementById('combo');
+function announce(a,b=1.5){announceMain.textContent=a;announceSub.textContent=b===true?'':b;announcement.style.opacity=1;setTimeout(()=>announcement.style.opacity=0,b*1000)}
+function resetFight(){player.health=enemy.health=100;player.stamina=enemy.stamina=100;round=1;time=60;ko=false;player.group.position.set(-1.25,0,0);enemy.group.position.set(1.25,0,0);document.getElementById('result').style.display='none';roundStart()}
+function roundStart(){paused=true;roundTop.textContent='ROUND '+round;roundLabel.textContent='ROUND '+round;announce('ROUND '+round,1.4);setTimeout(()=>{announce('FIGHT',1);setTimeout(()=>{paused=false;active=true;time=60;roundTimer=0},900)},1400)}
+document.getElementById('startBtn').onclick=()=>{document.getElementById('menu').style.display='none';resetFight()};document.getElementById('rematch').onclick=resetFight;
+function attack(attacker,defender,type){if(!active||paused||attacker.attack>0||attacker.stamina<(type==='heavy'?28:type==='kick'?22:12))return;const dist=Math.abs(attacker.group.position.x-defender.group.position.x);attacker.stamina-=type==='heavy'?28:type==='kick'?22:12;attacker.attack=.32;if(type==='jab')attacker.rightArm.rotation.x=-.85;if(type==='heavy')attacker.leftArm.rotation.x=-1.15;if(type==='kick')attacker.rightLeg.rotation.x=-1.1;
+ if(dist<2.25){const dmg=(type==='heavy'?14:type==='kick'?12:6)*(defender.block?0.28:1);defender.health=Math.max(0,defender.health-dmg);defender.group.position.x+=(defender===player?-1:1)*.08;if(!defender.block){attacker===player&&(attacker.combo++, combo.textContent=attacker.combo+' HIT COMBO',combo.style.opacity=1,setTimeout(()=>combo.style.opacity=0,600));camera.position.x+=(attacker===player?.12:-.12)}else if(attacker===player){attacker.combo=0}}
+ setTimeout(()=>{attacker.attack=0},type==='heavy'?420:300)}
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLower]=true;if(!e.repeat&&e.key===' ')attack(player,enemy,'heavy');if(!e.repeat&&(e.key==='j'||e.key==='J'))attack(player,enemy,'jab');if(!e.repeat&&(e.key==='k'||e.key==='K'))attack(player,enemy,'kick')});addEventListener('keyup',e=>{keys[e.key.toLower]=false});
+function bind(id,fn){document.getElementById(id).addEventListener('pointerdown',e=>{e.preventPrevent;fn()})}function noop(){}
+document.getElementById('jab').addEventListener('pointerdown',()=>attack(player,enemy,'jab'));document.getElementById('heavy').addEventListener('pointerdown',()=>attack(player,enemy,'heavy'));document.getElementById('kick').addEventListener('pointerdown',()=>attack(player,enemy,'kick'));const blockEl=document.getElementById('block');blockEl.addEventListener('pointerdown',()=>player.block=true);blockEl.addEventListener('pointerup',()=>player.block=false);blockEl.addEventListener('pointercancel',()=>player.block=false);
+// virtual stick
+const stick=document.getElementById('stick'),knob=document.getElementById('knob');let stickId=null;stick.addEventListener('pointerdown',e=>{stickId=e.pointerId;stick.setPointerCapture(e.pointerId);updateStick(e)});stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)updateStick(e)});function releaseStick(e){if(e.pointerId===stickId){stickId=null;move.x=move.y=0;knob.style.transform='translate(0,0)'}}stick.addEventListener('pointerup',releaseStick);stick.addEventListener('pointercancel',releaseStick);function updateStick(e){const r=stick.getBoundingRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const len=Math.hypot(dx,dy),m=38;if(len>m){dx=dx/len*m;dy=dy/len*m}knob.style.transform=`translate(${dx}px,${dy}px)`;move.x=dx/m;move.y=-dy/m}
+function update(dt){if(!active||paused||ko)return;roundTimer+=dt;if(roundTimer>=60){round++;if(round>3){finish(player.health>=enemy.health?'RYKER WINS':'VEX WINS',player.health>=enemy.health?'DECISION':'DECISION');return}roundTop.textContent='ROUND '+round;roundLabel.textContent='ROUND '+round;active=false;paused=true;announce('ROUND '+round,1.5);setTimeout(()=>{paused=false;active=true;roundTimer=0;time=60;player.health=Math.min(100,player.health+12);enemy.health=Math.min(100,enemy.health+12)},1500);return}time=Math.max(0,60-roundTimer);timeEl.textContent=Math.ceil(time);
+let vx=((keys.d||keys.arrowright)?1:0)-((keys.a||keys.arrowleft)?1:0)+move.x;vx=Math.max(-1,Math.min(1,vx));player.block=!!keys.s||!!keys.arrowdown||player.block;player.group.position.x=Math.max(-5.7,Math.min(5.7,player.group.position.x+vx*dt*2.5));player.group.rotation.y=vx<-.1?.25:vx>.1?-.25:0;
+player.stamina=Math.min(100,player.stamina+dt*15);enemy.stamina=Math.min(100,enemy.stamina+dt*12);
+const dist=enemy.group.position.x-player.group.position.x;enemyDir=dist>0?-1:1;enemy.group.position.x+= (Math.abs(dist)>1.8?.7:-.7)*dt*enemyDir*.15;if(Math.random()<dt*.9){const r=Math.random();if(r>.72)attack(enemy,player,r>.88?'heavy':'kick');else if(r<.08)enemy.block=true;if(r>.12)enemy.block=false}
+if(player.health<=0||enemy.health<=0){ko=true;finish(player.health<=0?'VEX WINS':'RYKER WINS', 'KNOCKOUT')}
+}
+function finish(winner,method){active=false;document.getElementById('winner').textContent=winner;document.getElementById('resultSub').textContent=winner+' · '+method;announce(winner,999);setTimeout(()=>document.getElementById('result').style.display='flex',900)}
+function animate(now){const dt=Math.min(.033,(now-last)/1000);last=now;update(dt);
+player.attack>0?player.rightArm.rotation.x-=dt*5:player.rightArm.rotation.x+=(-.12-player.rightArm.rotation.x)*dt*8;player.attack>0?null:player.leftArm.rotation.x+=(-.12-player.leftArm.rotation.x)*dt*8;player.rightLeg.rotation.x+=(0-player.rightLeg.rotation.x)*dt*8;
+ enemy.rightArm.rotation.x+=(-.12-enemy.rightArm.rotation.x)*dt*8;enemy.leftArm.rotation.x+=(-.12-enemy.leftArm.rotation.x)*dt*8;
+player.group.rotation.z=player.block?.12:0;enemy.group.rotation.z=enemy.block?-.12:0;
+player.group.position.y=Math.abs(Math.sin(now*.005))*((player.attack>0)?.03:.015);enemy.group.position.y=Math.abs(Math.sin(now*.0047+1))*((enemy.attack>0)?.03:.015);
+player.group.lookAt(enemy.group.position);enemy.group.lookAt(player.group.position);
+pHealth.style.width=player.health+'%';eHealth.style.width=enemy.health+'%';pStamina.style.width=player.stamina+'%';eStamina.style.width=enemy.stamina+'%';
+camera.position.x+=(0-camera.position.x)*dt*2;camera.lookAt((player.group.position.x+enemy.group.position.x)/2,1.7,0);renderer.render(scene,camera);requestAnimationFrame(animate)}requestAnimationFrame(animate);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+})();
+</script>
+</body>
+</html>
